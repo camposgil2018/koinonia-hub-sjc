@@ -9,6 +9,23 @@ import {
   type SharedState,
 } from "./shared-state-access";
 
+async function getLeadershipAccess(userId: string) {
+  // Check the authoritative role table on the server instead of relying on
+  // the has_role RPC, which can misclassify leaders if it is stale/unavailable.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId);
+
+  if (error) {
+    console.error("Leadership role lookup failed");
+    throw new Error("Não foi possível verificar as permissões da conta");
+  }
+
+  const roles = new Set((data ?? []).map((item) => item.role));
+  return { isAdmin: roles.has("admin"), isModerator: roles.has("moderator") };
+}
 const stateInput = z.object({
   state: z
     .record(z.string(), z.unknown())
@@ -18,10 +35,7 @@ const stateInput = z.object({
 export const getSharedState = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const [{ data: isAdmin }, { data: isModerator }] = await Promise.all([
-      context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
-      context.supabase.rpc("has_role", { _user_id: context.userId, _role: "moderator" }),
-    ]);
+    const { isAdmin, isModerator } = await getLeadershipAccess(context.userId);
 
     if (isAdmin || isModerator) {
       const { data, error } = await context.supabase
@@ -55,10 +69,7 @@ export const saveSharedState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(stateInput)
   .handler(async ({ data, context }) => {
-    const [{ data: isAdmin }, { data: isModerator }] = await Promise.all([
-      context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
-      context.supabase.rpc("has_role", { _user_id: context.userId, _role: "moderator" }),
-    ]);
+    const { isAdmin, isModerator } = await getLeadershipAccess(context.userId);
     const submitted = prepareSharedState(data.state);
 
     if (isAdmin || isModerator) {

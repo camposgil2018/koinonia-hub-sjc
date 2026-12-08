@@ -8,6 +8,13 @@
       "when": 1795141351351,
       "tag": "0000_restrict_selected_rls_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796689079941,
+      "tag": "0001_remove_email_admin_assignment",
+      "breakpoints": true
     }
   ]
 }

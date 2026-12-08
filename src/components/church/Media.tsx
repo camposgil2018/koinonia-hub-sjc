@@ -41,8 +41,6 @@ const statusStyle: Record<MediaRequestStatus, string> = {
 };
 
 export function isMediaLeader(user: { name?: string; ministries?: string[]; role?: string }) {
-  const name = (user.name ?? "").toLowerCase();
-  if (name.includes("quezia")) return true;
   return user.role === "moderator" && (user.ministries ?? []).includes("Mídia");
 }
 

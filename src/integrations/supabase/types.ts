@@ -17,17 +17,18 @@ export type Database = {
       app_state: {
         Row: {
           id: string
-          state_json: Json
+          state_json: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id: string
-          state_json?: Json
+          state_json?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
           id?: string
-          state_json?: Json
+          state_json?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -42,6 +43,7 @@ export type Database = {
           name: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_color?: string
           created_at?: string
@@ -68,6 +70,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -86,7 +89,7 @@ export type Database = {
     }
     Functions: {
       get_member_directory: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_color: string
           email: string

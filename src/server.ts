@@ -48,18 +48,25 @@ async function forwardLovableServerFunction(request: Request): Promise<Response>
   const source = new URL(request.url);
   const target = new URL(LOVABLE_ORIGIN);
   target.pathname = source.pathname;
-  target.search = source.search;
+  // The TanStack GET protocol sends only the serialized payload. Do not
+  // forward preview protection tokens or other unrelated query parameters.
+  const payload = source.searchParams.get("payload");
+  if (payload !== null) target.searchParams.set("payload", payload);
   if (request.method !== "GET" && request.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
   }
   const headers = new Headers();
   request.headers.forEach((value, name) => {
     if (
-      ["authorization", "accept", "content-type", "origin", "referer"].includes(name) ||
-      name.startsWith("x-tsr-") ||
-      name.startsWith("x-tss-")
+      ["authorization", "accept", "content-type", "origin", "x-tsr-serverfn"].includes(name)
     ) {
       headers.set(name, value);
+    } else if (name === "referer") {
+      try {
+        headers.set(name, new URL(value).origin + "/");
+      } catch {
+        // Omit invalid or non-URL referrers.
+      }
     }
   });
 

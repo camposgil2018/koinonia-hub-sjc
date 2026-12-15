@@ -526,19 +526,21 @@ let pendingWrites = 0;
 let revision = 0;
 let writeQueue: Promise<void> = Promise.resolve();
 const listeners = new Set<() => void>();
-const save = () => {
+const save = (previous?: State) => {
   if (typeof window !== "undefined") localStorage.setItem(KEY, JSON.stringify(state));
   // Nunca envie seeds, cache local ou estado filtrado antes de uma leitura
   // autorizada ter concluído nesta sessão.
   if (sharedStateHydrated) {
     const snapshot = structuredClone(state);
+    const actor = snapshot.users.find((u) => u.id === snapshot.currentUserId);
+    const payload = actor?.role === "member" && previous ? Object.fromEntries(Object.entries(snapshot).filter(([key, value]) => key !== "users" && key !== "currentUserId" && JSON.stringify(value) !== JSON.stringify(previous[key as keyof State]))) : snapshot;
     revision++;
     pendingWrites++;
     writeQueue = writeQueue.then(async () => {
       const { data } = await supabase.auth.getSession();
       if (data.session?.user.id !== snapshot.currentUserId) throw new Error("Sessão alterada");
-      await upsertState(snapshot);
-    }).catch(() => { toast.error("Não foi possível salvar no servidor. Atualize e tente novamente."); })
+      await upsertState(payload);
+    }).catch((error) => { toast.error("Não foi possível salvar: " + (error instanceof Error ? error.message : "erro desconhecido")); })
       .finally(() => { pendingWrites--; });
   } else {
     toast.error("Dados ainda não carregados. Atualize a página antes de salvar.");
@@ -606,7 +608,7 @@ export const store = {
     const prev = state;
     state = updater(prev);
     if (!opts?.silent) diffNotify(prev, state);
-    if (opts?.persist !== false) save();
+    if (opts?.persist !== false) save(prev);
     else listeners.forEach((l) => l());
   },
   subscribe: (l: () => void) => {

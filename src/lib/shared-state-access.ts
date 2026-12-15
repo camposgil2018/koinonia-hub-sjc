@@ -276,7 +276,7 @@ function mergeMediaRequests(current: unknown, incoming: unknown, userId: string)
     const incomingRequest = incomingById.get(id);
     if (!incomingRequest) return request.requesterId === userId ? [] : [request];
     if (request.requesterId === userId) {
-      return [memberMediaRequest(incomingRequest, userId, request)];
+      return [request];
     }
     // An assignee can read and discuss a request, but cannot edit it as a member.
     return [request];
@@ -369,12 +369,6 @@ export function mergeMemberSharedState(
       ? ownUnavailability(incoming.unavailability, userId)
       : undefined;
   const currentMediaRequests = records(current.mediaRequests);
-  const visibleMediaRequestIds = new Set(
-    currentMediaRequests
-      .filter((request) => memberCanSeeMediaRequest(request, userId))
-      .map(recordId)
-      .filter(Boolean),
-  );
   const mergedMediaRequests =
     incoming.mediaRequests !== undefined
       ? mergeMediaRequests(current.mediaRequests, incoming.mediaRequests, userId)
@@ -390,7 +384,7 @@ export function mergeMemberSharedState(
   );
   const mergedMedia =
     incoming.mediaMessages !== undefined
-      ? mergeMediaMessages(current.mediaMessages, incoming.mediaMessages, userId, visibleMediaRequestIds)
+      ? mergeMediaMessages(current.mediaMessages, incoming.mediaMessages, userId, new Set(mergedMediaRequests.filter((request) => memberCanSeeMediaRequest(request, userId)).map(recordId)))
       : { messages: records(current.mediaMessages), created: [] as SharedRecord[] };
 
   const merged: SharedState = {
@@ -401,7 +395,7 @@ export function mergeMemberSharedState(
       userId,
       ownAvailability ?? [],
     ),
-    prayers: mergePrayers(current.prayers, incoming.prayers ?? [], userId),
+    prayers: incoming.prayers === undefined ? current.prayers : mergePrayers(current.prayers, incoming.prayers, userId),
     mediaRequests: mergedMediaRequests,
     mediaMessages: mergedMedia.messages.filter(
       (message) =>

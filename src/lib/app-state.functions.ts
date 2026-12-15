@@ -121,7 +121,8 @@ export const saveSharedState = createServerFn({ method: "POST" })
     let merged: SharedState;
     try {
       merged = mergeMemberSharedState(current.state_json as SharedState, submitted, context.userId);
-    } catch {
+    } catch (error) {
+      console.error("Member state validation failed", error instanceof Error ? error.message : "unknown");
       throw new Error("A alteração contém dados inválidos ou fora do seu acesso");
     }
 

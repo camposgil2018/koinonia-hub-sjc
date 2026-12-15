@@ -595,6 +595,7 @@ export const store = {
     state = updater(prev);
     if (!opts?.silent) diffNotify(prev, state);
     if (opts?.persist !== false) save();
+    else listeners.forEach((l) => l());
   },
   subscribe: (l: () => void) => {
     listeners.add(l);
@@ -610,7 +611,8 @@ export const store = {
 // JSON legado, que no passado chegou a armazenar credenciais em texto aberto.
 export async function refreshSharedState() {
   const remote = await fetchState();
-  if (!remote) return false;
+  if (!remote) { sharedStateHydrated = false; return false; }
+  sharedStateHydrated = true;
   const { users: _u, currentUserId: _c, ...shared } = remote as Partial<State>;
   const needsAgendaMigration = shared.agendaVersion !== AGENDA_VERSION;
   store.set(
@@ -623,7 +625,7 @@ export async function refreshSharedState() {
         : (shared.eventCategories ?? s.eventCategories),
       agendaVersion: AGENDA_VERSION,
     }),
-    { silent: true, persist: needsAgendaMigration },
+    { silent: true, persist: false },
   );
 }
 
@@ -732,7 +734,8 @@ export const auth = {
   },
   logout: async () => {
     await supabase.auth.signOut();
-    store.set((s) => ({ ...s, currentUserId: null }), { silent: true });
+    sharedStateHydrated = false;
+    store.set((s) => ({ ...s, currentUserId: null }), { silent: true, persist: false });
   },
   requestPasswordReset: async (email: string): Promise<Result> => {
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
@@ -785,7 +788,7 @@ export async function loadUsersFromDb() {
   const legacy = state.users.filter(
     (u) => !dbIds.has(u.id) && !u.id.includes("-4") && !removedUserIds.has(u.id),
   );
-  store.set((s) => ({ ...s, users: [...dbUsers, ...legacy] }), { silent: true });
+  store.set((s) => ({ ...s, users: [...dbUsers, ...legacy] }), { silent: true, persist: false });
 }
 
 export const members = {
@@ -862,9 +865,11 @@ export async function loadSession() {
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   if (!user) {
-    store.set((s) => ({ ...s, currentUserId: null }), { silent: true });
+    sharedStateHydrated = false;
+    store.set((s) => ({ ...s, currentUserId: null }), { silent: true, persist: false });
     return;
   }
+  sharedStateHydrated = false;
   await refreshSharedState();
   await loadUsersFromDb();
   store.set(
@@ -876,7 +881,7 @@ export async function loadSession() {
       );
       return { ...s, currentUserId: matchedUser?.id ?? user.id };
     },
-    { silent: true },
+    { silent: true, persist: false },
   );
 }
 

@@ -128,27 +128,5 @@ function Index() {
 }
 
 function FirstPassword() {
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  return <main className="min-h-screen flex items-center justify-center p-4"><form className="w-full max-w-md space-y-4" onSubmit={async e => {
-    e.preventDefault();
-    if (password !== confirm || password.length < 12 || new TextEncoder().encode(password).length > 72) { setMessage("Use uma senha nova de pelo menos 12 caracteres e confirme corretamente."); return; }
-    setBusy(true);
-    try {
-      const result = await supabase.auth.updateUser({password});
-      if (result.error) { setMessage(result.error.message); return; }
-      const done = await supabase.rpc("complete_password_change" as never, {new_password:password} as never);
-      if (done.error || done.data !== true) { setMessage("Não foi possível liberar o acesso. Escolha uma senha diferente da temporária."); return; }
-      await supabase.auth.signOut();
-      window.location.reload();
-    } finally { setBusy(false); }
-  }}>
-  <h1 className="text-2xl font-bold">Primeiro acesso</h1><p>Crie sua senha pessoal para acessar o Hub Koinonia.</p>
-  <label className="block">Nova senha<input className="block w-full border rounded p-2" type="password" autoComplete="new-password" required minLength={12} value={password} onChange={e=>setPassword(e.target.value)}/></label>
-  <label className="block">Confirme a senha<input className="block w-full border rounded p-2" type="password" autoComplete="new-password" required value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>
-  <p role="status">{message}</p><button className="bg-primary text-primary-foreground rounded p-3" disabled={busy}>Salvar nova senha</button>
-  <button type="button" className="block" onClick={async()=>{await supabase.auth.signOut();window.location.reload();}}>Sair</button>
-  </form></main>;
+  return <main className="min-h-screen flex items-center justify-center p-4"><div className="w-full max-w-md space-y-4"><h1 className="text-2xl font-bold">Conta aguardando liberação</h1><p>Entre em contato com a administração da igreja para liberar seu acesso.</p><button type="button" onClick={async()=>{await supabase.auth.signOut();window.location.reload();}}>Sair</button></div></main>;
 }

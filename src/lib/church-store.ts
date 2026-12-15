@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from "react";
-import { toast } from "sonner";
 import { fetchState, upsertState } from "./app-state";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -521,30 +520,11 @@ const load = (): State => {
 };
 
 let state: State = load();
-let sharedStateHydrated = false;
-let pendingWrites = 0;
-let revision = 0;
-let writeQueue: Promise<void> = Promise.resolve();
 const listeners = new Set<() => void>();
-const save = (previous?: State) => {
+const save = () => {
   if (typeof window !== "undefined") localStorage.setItem(KEY, JSON.stringify(state));
-  // Nunca envie seeds, cache local ou estado filtrado antes de uma leitura
-  // autorizada ter concluído nesta sessão.
-  if (sharedStateHydrated) {
-    const snapshot = structuredClone(state);
-    const actor = snapshot.users.find((u) => u.id === snapshot.currentUserId);
-    const payload = actor?.role === "member" && previous ? Object.fromEntries(Object.entries(snapshot).filter(([key, value]) => key !== "users" && key !== "currentUserId" && JSON.stringify(value) !== JSON.stringify(previous[key as keyof State]))) : snapshot;
-    revision++;
-    pendingWrites++;
-    writeQueue = writeQueue.then(async () => {
-      const { data } = await supabase.auth.getSession();
-      if (data.session?.user.id !== snapshot.currentUserId) throw new Error("Sessão alterada");
-      await upsertState(payload);
-    }).catch((error) => { toast.error("Não foi possível salvar: " + (error instanceof Error ? error.message : "erro desconhecido")); })
-      .finally(() => { pendingWrites--; });
-  } else {
-    toast.error("Dados ainda não carregados. Atualize a página antes de salvar.");
-  }
+  // Persistir no Supabase (não aguarda, falha será logada)
+  upsertState(state).catch((e) => console.error("Supabase upsert error:", e));
   listeners.forEach((l) => l());
 };
 
@@ -608,7 +588,7 @@ export const store = {
     const prev = state;
     state = updater(prev);
     if (!opts?.silent) diffNotify(prev, state);
-    if (opts?.persist !== false) save(prev);
+    if (opts?.persist !== false) save();
     else listeners.forEach((l) => l());
   },
   subscribe: (l: () => void) => {
@@ -624,12 +604,8 @@ export const store = {
 // Carrega apenas os dados compartilhados. Usuários e sessão nunca vêm do
 // JSON legado, que no passado chegou a armazenar credenciais em texto aberto.
 export async function refreshSharedState() {
-  if (pendingWrites) return false;
-  const startedRevision = revision;
   const remote = await fetchState();
-  if (pendingWrites || startedRevision !== revision) return false;
-  if (!remote) { sharedStateHydrated = false; return false; }
-  sharedStateHydrated = true;
+  if (!remote) return;
   const { users: _u, currentUserId: _c, ...shared } = remote as Partial<State>;
   const needsAgendaMigration = shared.agendaVersion !== AGENDA_VERSION;
   store.set(
@@ -751,7 +727,6 @@ export const auth = {
   },
   logout: async () => {
     await supabase.auth.signOut();
-    sharedStateHydrated = false;
     store.set((s) => ({ ...s, currentUserId: null }), { silent: true, persist: false });
   },
   requestPasswordReset: async (email: string): Promise<Result> => {
@@ -803,7 +778,7 @@ export async function loadUsersFromDb() {
   const dbIds = new Set(dbUsers.map((u) => u.id));
   // preserva usuários herdados (sem conta) para não quebrar escalas antigas
   const legacy = state.users.filter(
-    (u) => !dbIds.has(u.id) && !dbUsers.some((db) => db.email && db.email.toLowerCase() === u.email.toLowerCase()) && !u.id.includes("-4") && !removedUserIds.has(u.id),
+    (u) => !dbIds.has(u.id) && !u.id.includes("-4") && !removedUserIds.has(u.id),
   );
   store.set((s) => ({ ...s, users: [...dbUsers, ...legacy] }), { silent: true, persist: false });
 }
@@ -882,11 +857,9 @@ export async function loadSession() {
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   if (!user) {
-    sharedStateHydrated = false;
     store.set((s) => ({ ...s, currentUserId: null }), { silent: true, persist: false });
     return;
   }
-  sharedStateHydrated = false;
   await refreshSharedState();
   await loadUsersFromDb();
   store.set(

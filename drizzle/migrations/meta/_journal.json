@@ -15,6 +15,13 @@
       "when": 1796689079941,
       "tag": "0001_remove_email_admin_assignment",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797346870257,
+      "tag": "0002_restrict_role_checks_to_signed_in_user",
+      "breakpoints": true
     }
   ]
 }

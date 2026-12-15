@@ -18,7 +18,7 @@ export async function fetchState() {
 
 export async function upsertState(state: Record<string, unknown>) {
   const { data: sess } = await supabase.auth.getSession();
-  if (!sess.session) return; // sem sessão não há permissão de escrita
+  if (!sess.session) throw new Error("Sessão expirada"); // sem sessão não há permissão de escrita
   try {
     await saveSharedState({ data: { state } });
   } catch (error) {
@@ -26,5 +26,6 @@ export async function upsertState(state: Record<string, unknown>) {
       "Backend: falha ao salvar o estado",
       error instanceof Error ? error.message : "erro desconhecido",
     );
+    throw error;
   }
 }

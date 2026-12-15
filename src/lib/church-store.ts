@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import { fetchState, upsertState } from "./app-state";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -521,15 +522,26 @@ const load = (): State => {
 
 let state: State = load();
 let sharedStateHydrated = false;
+let pendingWrites = 0;
+let revision = 0;
+let writeQueue: Promise<void> = Promise.resolve();
 const listeners = new Set<() => void>();
 const save = () => {
   if (typeof window !== "undefined") localStorage.setItem(KEY, JSON.stringify(state));
   // Nunca envie seeds, cache local ou estado filtrado antes de uma leitura
   // autorizada ter concluído nesta sessão.
   if (sharedStateHydrated) {
-    upsertState(state).catch((error) => console.error("Backend upsert error:", error));
+    const snapshot = structuredClone(state);
+    revision++;
+    pendingWrites++;
+    writeQueue = writeQueue.then(async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.user.id !== snapshot.currentUserId) throw new Error("Sessão alterada");
+      await upsertState(snapshot);
+    }).catch(() => { toast.error("Não foi possível salvar no servidor. Atualize e tente novamente."); })
+      .finally(() => { pendingWrites--; });
   } else {
-    console.warn("Backend: gravação adiada até a leitura inicial do estado compartilhado");
+    toast.error("Dados ainda não carregados. Atualize a página antes de salvar.");
   }
   listeners.forEach((l) => l());
 };
@@ -610,7 +622,10 @@ export const store = {
 // Carrega apenas os dados compartilhados. Usuários e sessão nunca vêm do
 // JSON legado, que no passado chegou a armazenar credenciais em texto aberto.
 export async function refreshSharedState() {
+  if (pendingWrites) return false;
+  const startedRevision = revision;
   const remote = await fetchState();
+  if (pendingWrites || startedRevision !== revision) return false;
   if (!remote) { sharedStateHydrated = false; return false; }
   sharedStateHydrated = true;
   const { users: _u, currentUserId: _c, ...shared } = remote as Partial<State>;
@@ -786,7 +801,7 @@ export async function loadUsersFromDb() {
   const dbIds = new Set(dbUsers.map((u) => u.id));
   // preserva usuários herdados (sem conta) para não quebrar escalas antigas
   const legacy = state.users.filter(
-    (u) => !dbIds.has(u.id) && !u.id.includes("-4") && !removedUserIds.has(u.id),
+    (u) => !dbIds.has(u.id) && !dbUsers.some((db) => db.email && db.email.toLowerCase() === u.email.toLowerCase()) && !u.id.includes("-4") && !removedUserIds.has(u.id),
   );
   store.set((s) => ({ ...s, users: [...dbUsers, ...legacy] }), { silent: true, persist: false });
 }
@@ -876,10 +891,7 @@ export async function loadSession() {
     (s) => {
       // Compatibilidade com o banco legado: os usuários do estado antigo usam IDs
       // locais (por exemplo, "u-gilmar") em vez do UUID gerado pelo Supabase Auth.
-      const matchedUser = s.users.find(
-        (item) => item.email.trim().toLowerCase() === user.email?.trim().toLowerCase(),
-      );
-      return { ...s, currentUserId: matchedUser?.id ?? user.id };
+      return { ...s, currentUserId: user.id };
     },
     { silent: true, persist: false },
   );

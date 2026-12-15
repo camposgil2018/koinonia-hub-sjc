@@ -56,7 +56,7 @@ function Index() {
     loadSession().finally(() => setReady(true));
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
-        loadSession();
+        window.setTimeout(() => { void loadSession(); }, 0);
       }
     });
     const refresh = window.setInterval(() => {

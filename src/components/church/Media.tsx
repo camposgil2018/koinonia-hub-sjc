@@ -58,7 +58,7 @@ export function Media() {
     () =>
       state.mediaRequests.filter(
         (request) =>
-          isTeam || request.requesterId === me.id || request.assigneeId === me.id,
+          isTeam || request.requesterId === me.id,
       ),
     [state.mediaRequests, isTeam, me.id],
   );
@@ -82,9 +82,9 @@ export function Media() {
     return visibleRequests
       .filter((request) => filter === "all" || request.status === filter)
       .filter((request) => !term || `${request.title} ${request.requesterName} ${request.type}`.toLowerCase().includes(term))
-      .filter((request) => isAdmin || mediaLeader || request.requesterId === me.id || (!!request.assigneeId && request.assigneeId === me.id))
+
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [visibleRequests, filter, search, isAdmin, mediaLeader, me.id]);
+  }, [visibleRequests, filter, search]);
 
   return (
     <div className="space-y-6">
@@ -95,7 +95,7 @@ export function Media() {
             Organize artes, banners, slides e outros materiais da igreja.
           </p>
         </div>
-        {isTeam && (
+        {(
           <Button onClick={() => setShowForm((open) => !open)} className="gap-2">
             <Plus className="h-4 w-4" />
             Novo pedido
@@ -103,7 +103,7 @@ export function Media() {
         )}
       </div>
 
-      {showForm && isTeam && <MediaRequestForm me={me} onDone={() => setShowForm(false)} />}
+      {showForm && <MediaRequestForm me={me} onDone={() => setShowForm(false)} />}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <StatCard label="Total" value={stats.total} className="text-foreground" />
@@ -126,7 +126,7 @@ export function Media() {
       </div>
 
       <div className="space-y-3">
-        {requests.length === 0 && <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">{isAdmin || mediaLeader ? "Nenhum pedido encontrado." : "Nenhum pedido solicitado ou atribuído a você."}</CardContent></Card>}
+        {requests.length === 0 && <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">{isTeam ? "Nenhum pedido encontrado." : "Nenhum pedido solicitado por você."}</CardContent></Card>}
         {requests.map((request) => (
           <div key={request.id} className="space-y-3">
             <button type="button" onClick={() => setSelectedId((current) => (current === request.id ? null : request.id))} className="block w-full text-left">
@@ -211,7 +211,7 @@ function RequestDetail({ request, me }: { request: MediaRequest; me: { id: strin
   const state = useStore((s) => s);
   const [message, setMessage] = useState("");
   const messages = state.mediaMessages.filter((item) => item.requestId === request.id);
-  const canEdit = me.role === "admin" || isMediaLeader(me) || request.assigneeId === me.id;
+  const canEdit = me.role === "admin" || me.role === "moderator";
   const canDelete = me.role === "admin" || request.requesterId === me.id;
 
   const removeRequest = () => {

@@ -87,6 +87,7 @@ export const saveSharedState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(stateInput)
   .handler(async ({ data, context }) => {
+    await assertAccountActive(context.userId);
     const { isAdmin, isModerator } = await getLeadershipAccess(context.userId);
     const submitted = prepareSharedState(data.state);
 

@@ -31,7 +31,7 @@ const validDate = (value: unknown) => {
 const recordId = (value: SharedRecord) => (typeof value.id === "string" ? value.id : "");
 
 const memberCanSeeMediaRequest = (request: SharedRecord, userId: string) =>
-  request.requesterId === userId || request.assigneeId === userId;
+  request.requesterId === userId;
 
 /** Session-specific users and credentials never belong in the shared JSON row. */
 export function prepareSharedState(raw: SharedState): SharedState {

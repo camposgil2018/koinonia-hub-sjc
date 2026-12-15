@@ -622,14 +622,6 @@ export async function refreshSharedState() {
   );
 }
 
-if (typeof window !== "undefined") {
-  supabase.auth
-    .getSession()
-    .then(({ data }) => {
-      if (data.session) return refreshSharedState();
-    })
-    .catch((e) => console.warn("Backend fetch error:", e));
-}
 
 export function useStore<T>(selector: (s: State) => T): T {
   return useSyncExternalStore(
@@ -852,6 +844,11 @@ export async function loadSession() {
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   if (!user) {
+    store.set((s) => ({ ...s, currentUserId: null }), { silent: true, persist: false });
+    return;
+  }
+  const gate = await supabase.rpc("password_change_pending" as never);
+  if (gate.error || gate.data !== false) {
     store.set((s) => ({ ...s, currentUserId: null }), { silent: true, persist: false });
     return;
   }

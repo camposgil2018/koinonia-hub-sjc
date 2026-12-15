@@ -92,16 +92,14 @@ export const saveSharedState = createServerFn({ method: "POST" })
     const submitted = prepareSharedState(data.state);
 
     if (isAdmin || isModerator) {
-      const { error } = await context.supabase.from("app_state").upsert(
-        {
-          id: "singleton",
-          state_json: submitted as never,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "id" },
-      );
-      if (error) {
-        console.error("Leadership shared state write failed");
+      const { data: updated, error } = await context.supabase
+        .from("app_state")
+        .update({ state_json: submitted as never, updated_at: new Date().toISOString() })
+        .eq("id", "singleton")
+        .select("id")
+        .single();
+      if (error || !updated) {
+        console.error("Leadership shared state write failed", error?.code);
         throw new Error("Não foi possível salvar os dados compartilhados");
       }
       return { ok: true };
@@ -126,12 +124,14 @@ export const saveSharedState = createServerFn({ method: "POST" })
       throw new Error("A alteração contém dados inválidos ou fora do seu acesso");
     }
 
-    const { error } = await supabaseAdmin
+    const { data: updated, error } = await supabaseAdmin
       .from("app_state")
       .update({ state_json: merged as never, updated_at: new Date().toISOString() })
-      .eq("id", "singleton");
-    if (error) {
-      console.error("Member shared state write failed");
+      .eq("id", "singleton")
+      .select("id")
+      .single();
+    if (error || !updated) {
+      console.error("Member shared state write failed", error?.code);
       throw new Error("Não foi possível salvar os dados compartilhados");
     }
     return { ok: true };

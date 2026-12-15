@@ -1,10 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
+  "framework": "vite",
   "installCommand": "echo 'Vercel gateway: no application dependencies required'",
-  "buildCommand": "mkdir -p .vercel-gateway && printf 'Koinonia Hub gateway\\n' > .vercel-gateway/gateway-health.txt",
+  "buildCommand": "mkdir -p .vercel-gateway && printf '<!doctype html><title>Koinonia Hub</title><p>Use the original Koinonia Hub publication if this gateway is unavailable.</p>' > .vercel-gateway/index.html",
   "outputDirectory": ".vercel-gateway",
   "rewrites": [
+    {
+      "source": "/",
+      "destination": "https://koinonia-hub-sjc.lovable.app/"
+    },
     {
       "source": "/:path*",
       "destination": "https://koinonia-hub-sjc.lovable.app/:path*"

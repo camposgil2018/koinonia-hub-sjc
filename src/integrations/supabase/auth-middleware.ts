@@ -98,6 +98,11 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       throw new Error('Unauthorized: No user ID found in token');
     }
 
+    const gate = await supabase.rpc('password_change_pending' as never);
+    if (gate.error || gate.data !== false) {
+      throw new Error('PASSWORD_CHANGE_REQUIRED');
+    }
+
     return next({
       context: {
         supabase,

@@ -775,12 +775,7 @@ export async function loadUsersFromDb() {
       avatarColor: p.avatar_color || pickColor(i),
       phone: p.phone ?? undefined,
     }));
-  const dbIds = new Set(dbUsers.map((u) => u.id));
-  // preserva usuários herdados (sem conta) para não quebrar escalas antigas
-  const legacy = state.users.filter(
-    (u) => !dbIds.has(u.id) && !u.id.includes("-4") && !removedUserIds.has(u.id),
-  );
-  store.set((s) => ({ ...s, users: [...dbUsers, ...legacy] }), { silent: true, persist: false });
+  store.set((s) => ({ ...s, users: dbUsers }), { silent: true, persist: false });
 }
 
 export const members = {

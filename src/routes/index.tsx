@@ -72,9 +72,8 @@ function Index() {
   useEffect(() => {
     if (
       me &&
-      ((me.role === "member" && (tab === "schedules" || tab === "media" || tab === "people" || tab === "members")) ||
-        (me.role !== "admin" && (tab === "members" || tab === "people")) ||
-        (me.role !== "admin" && me.role !== "moderator" && tab === "media"))
+      ((me.role === "member" && (tab === "schedules" || tab === "people" || tab === "members")) ||
+        (me.role !== "admin" && (tab === "members" || tab === "people")))
     ) {
       setTab("dashboard");
     }
@@ -103,7 +102,7 @@ function Index() {
         {tab === "bible" && <Bible />}
         {tab === "prayers" && <Prayers />}
         {tab === "settings" && <Settings />}
-        {tab === "media" && (me.role === "admin" || me.role === "moderator") && <Media />}
+        {tab === "media" && <Media />}
         {tab === "people" && me.role === "admin" && <People />}
         {tab === "members" && me.role === "admin" && <Members />}
       </AppShell>

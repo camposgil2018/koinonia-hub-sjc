@@ -33,6 +33,34 @@ export type Database = {
         }
         Relationships: []
       }
+      member_removals: {
+        Row: {
+          email: string
+          id: string
+          name: string
+          removed_at: string
+          removed_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          email: string
+          id?: string
+          name?: string
+          removed_at?: string
+          removed_by?: string | null
+          user_id: string
+        }
+        Update: {
+          email?: string
+          id?: string
+          name?: string
+          removed_at?: string
+          removed_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_color: string
@@ -88,6 +116,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_member: { Args: { target_user_id: string }; Returns: undefined }
       get_member_directory: {
         Args: Record<PropertyKey, never>
         Returns: {

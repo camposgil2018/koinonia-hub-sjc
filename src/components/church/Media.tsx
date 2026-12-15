@@ -48,8 +48,7 @@ export function Media() {
   const state = useStore((s) => s);
   const me = state.users.find((user) => user.id === state.currentUserId)!;
   const isAdmin = me.role === "admin";
-  const mediaLeader = isMediaLeader(me);
-  const isTeam = isAdmin || mediaLeader || me.role === "moderator";
+  const isTeam = isAdmin || me.role === "moderator";
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [filter, setFilter] = useState<"all" | MediaRequestStatus>("all");
@@ -59,22 +58,23 @@ export function Media() {
     () =>
       state.mediaRequests.filter(
         (request) =>
-          isAdmin || mediaLeader || request.requesterId === me.id || request.assigneeId === me.id,
+          isTeam || request.requesterId === me.id || request.assigneeId === me.id,
       ),
-    [state.mediaRequests, isAdmin, mediaLeader, me.id],
+    [state.mediaRequests, isTeam, me.id],
   );
 
-  // Os totais consideram todos os pedidos da equipe, mesmo os não atribuídos ao usuário.
+  // O backend já entrega somente os pedidos visíveis; os contadores usam o
+  // mesmo recorte para não revelar volume, andamento ou pedidos de outras pessoas.
   const stats = useMemo(
     () => ({
-      total: state.mediaRequests.length,
-      pending: state.mediaRequests.filter((request) => request.status === "pending").length,
-      in_progress: state.mediaRequests.filter((request) => request.status === "in_progress").length,
-      completed: state.mediaRequests.filter((request) => request.status === "completed").length,
-      cancelled: state.mediaRequests.filter((request) => request.status === "cancelled").length,
-      rejected: state.mediaRequests.filter((request) => request.status === "rejected").length,
+      total: visibleRequests.length,
+      pending: visibleRequests.filter((request) => request.status === "pending").length,
+      in_progress: visibleRequests.filter((request) => request.status === "in_progress").length,
+      completed: visibleRequests.filter((request) => request.status === "completed").length,
+      cancelled: visibleRequests.filter((request) => request.status === "cancelled").length,
+      rejected: visibleRequests.filter((request) => request.status === "rejected").length,
     }),
-    [state.mediaRequests],
+    [visibleRequests],
   );
 
   const requests = useMemo(() => {

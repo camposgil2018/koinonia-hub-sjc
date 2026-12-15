@@ -520,11 +520,17 @@ const load = (): State => {
 };
 
 let state: State = load();
+let sharedStateHydrated = false;
 const listeners = new Set<() => void>();
 const save = () => {
   if (typeof window !== "undefined") localStorage.setItem(KEY, JSON.stringify(state));
-  // Persistir no Supabase (não aguarda, falha será logada)
-  upsertState(state).catch((e) => console.error("Supabase upsert error:", e));
+  // Nunca envie seeds, cache local ou estado filtrado antes de uma leitura
+  // autorizada ter concluído nesta sessão.
+  if (sharedStateHydrated) {
+    upsertState(state).catch((error) => console.error("Backend upsert error:", error));
+  } else {
+    console.warn("Backend: gravação adiada até a leitura inicial do estado compartilhado");
+  }
   listeners.forEach((l) => l());
 };
 
@@ -604,7 +610,7 @@ export const store = {
 // JSON legado, que no passado chegou a armazenar credenciais em texto aberto.
 export async function refreshSharedState() {
   const remote = await fetchState();
-  if (!remote) return;
+  if (!remote) return false;
   const { users: _u, currentUserId: _c, ...shared } = remote as Partial<State>;
   const needsAgendaMigration = shared.agendaVersion !== AGENDA_VERSION;
   store.set(

@@ -70,17 +70,26 @@ export function Members() {
       toast.error("Você não pode remover a si mesmo");
       return;
     }
+    if (u.role === "admin") {
+      toast.error("Outros administradores não podem ser removidos por esta ação");
+      return;
+    }
     if (!z.string().uuid().safeParse(u.id).success) {
       toast.error("Este registro antigo não possui uma conta para remover");
       return;
     }
-    if (!confirm(`Excluir definitivamente a conta de ${u.name} (${u.email})? O usuário perderá acesso ao sistema. Esta ação não pode ser desfeita.`)) return;
-    const res = await members.remove(u.id);
-    if (!res.ok) {
-      toast.error(res.error);
-      return;
+    if (!confirm(`Remover o acesso de ${u.name} (${u.email})? O histórico será preservado, mas a pessoa não poderá entrar nem se cadastrar novamente com este e-mail.`)) return;
+    setRemovingId(u.id);
+    try {
+      const res = await members.remove(u.id);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success("Membro removido; histórico preservado");
+    } finally {
+      setRemovingId(null);
     }
-    toast.success("Membro removido");
   };
 
   const admins = users.filter((u) => u.role === "admin").length;
@@ -190,11 +199,13 @@ export function Members() {
                   variant="ghost"
                   size="icon"
                   onClick={() => void remove(u)}
-                  disabled={!!removingId || !z.string().uuid().safeParse(u.id).success || u.id === meId}
+                  disabled={!!removingId || !z.string().uuid().safeParse(u.id).success || u.id === meId || u.role === "admin"}
                   title={
                     u.id === meId
                       ? "Você não pode remover a si mesmo"
-                      : "Remover membro"
+                      : u.role === "admin"
+                        ? "Administradores não podem ser removidos por esta ação"
+                        : "Remover membro"
                   }
                   className="text-muted-foreground hover:text-destructive"
                 >

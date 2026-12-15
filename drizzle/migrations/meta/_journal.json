@@ -22,6 +22,20 @@
       "when": 1797346870257,
       "tag": "0002_restrict_role_checks_to_signed_in_user",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797347221148,
+      "tag": "0003_activate_existing_delete_member_rpc",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797347251351,
+      "tag": "0004_harden_member_removal_and_preserve_history",
+      "breakpoints": true
     }
   ]
 }

@@ -26,6 +26,23 @@ async function getLeadershipAccess(userId: string) {
   const roles = new Set((data ?? []).map((item) => item.role));
   return { isAdmin: roles.has("admin"), isModerator: roles.has("moderator") };
 }
+
+async function assertAccountActive(userId: string) {
+  // A deleted user's bearer can remain cryptographically valid until expiry.
+  // Check the removal registry before every privileged read or write.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("member_removals")
+    .select("id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) {
+    console.error("Member removal status lookup failed");
+    throw new Error("Não foi possível validar o acesso da conta");
+  }
+  if (data) throw new Error("Esta conta foi removida e não possui mais acesso");
+}
+
 const stateInput = z.object({
   state: z
     .record(z.string(), z.unknown())
@@ -35,6 +52,7 @@ const stateInput = z.object({
 export const getSharedState = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    await assertAccountActive(context.userId);
     const { isAdmin, isModerator } = await getLeadershipAccess(context.userId);
 
     if (isAdmin || isModerator) {

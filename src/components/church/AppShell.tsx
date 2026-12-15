@@ -70,7 +70,7 @@ export function AppShell({
   const currentUserId = useStore((s) => s.currentUserId);
   const current = users.find((u) => u.id === currentUserId)!;
   const isAdmin = current.role === "admin";
-  const hasMediaAccess = true;
+  const hasMediaAccess = isAdmin || current.role === "moderator";
   const isElevated = isAdmin || current.role === "moderator";
   const NAV = BASE_NAV.filter(
     (n) =>

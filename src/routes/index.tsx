@@ -47,16 +47,29 @@ export const Route = createFileRoute("/")({
 function Index() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const [ready, setReady] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [gateError, setGateError] = useState(false);
   const currentUserId = useStore((s) => s.currentUserId);
   const users = useStore((s) => s.users);
   const me = users.find((u) => u.id === currentUserId);
 
   // sessão real do backend
   useEffect(() => {
-    loadSession().finally(() => setReady(true));
+    const check = async () => {
+      setReady(false);
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        const gate = await supabase.rpc("password_change_pending" as never);
+        setGateError(!!gate.error);
+        setPending(gate.data === true);
+        if (!gate.error && gate.data === false) await loadSession();
+      } else { setPending(false); setGateError(false); await loadSession(); }
+      setReady(true);
+    };
+    void check();
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
-        window.setTimeout(() => { void loadSession(); }, 0);
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        window.setTimeout(() => { void check(); }, 0);
       }
     });
     const refresh = window.setInterval(() => {
@@ -84,6 +97,8 @@ function Index() {
     return <div className="min-h-screen bg-background" />;
   }
 
+  if (gateError) return <div className="p-8">Não foi possível verificar seu acesso. <button onClick={() => window.location.reload()}>Tentar novamente</button></div>;
+  if (pending) return <FirstPassword />;
   if (!me) {
     return (
       <>
@@ -110,4 +125,30 @@ function Index() {
       <Toaster position="top-right" richColors />
     </>
   );
+}
+
+function FirstPassword() {
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  return <main className="min-h-screen flex items-center justify-center p-4"><form className="w-full max-w-md space-y-4" onSubmit={async e => {
+    e.preventDefault();
+    if (password !== confirm || password.length < 12 || new TextEncoder().encode(password).length > 72) { setMessage("Use uma senha nova de pelo menos 12 caracteres e confirme corretamente."); return; }
+    setBusy(true);
+    try {
+      const result = await supabase.auth.updateUser({password});
+      if (result.error) { setMessage(result.error.message); return; }
+      const done = await supabase.rpc("complete_password_change" as never, {new_password:password} as never);
+      if (done.error || done.data !== true) { setMessage("Não foi possível liberar o acesso. Escolha uma senha diferente da temporária."); return; }
+      await supabase.auth.signOut();
+      window.location.reload();
+    } finally { setBusy(false); }
+  }}>
+  <h1 className="text-2xl font-bold">Primeiro acesso</h1><p>Crie sua senha pessoal para acessar o Hub Koinonia.</p>
+  <label className="block">Nova senha<input className="block w-full border rounded p-2" type="password" autoComplete="new-password" required minLength={12} value={password} onChange={e=>setPassword(e.target.value)}/></label>
+  <label className="block">Confirme a senha<input className="block w-full border rounded p-2" type="password" autoComplete="new-password" required value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>
+  <p role="status">{message}</p><button className="bg-primary text-primary-foreground rounded p-3" disabled={busy}>Salvar nova senha</button>
+  <button type="button" className="block" onClick={async()=>{await supabase.auth.signOut();window.location.reload();}}>Sair</button>
+  </form></main>;
 }

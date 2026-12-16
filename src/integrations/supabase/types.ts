@@ -92,6 +92,53 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: {
+          auth_key: string
+          endpoint: string
+          last_test_at: string | null
+          p256dh: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth_key: string
+          endpoint: string
+          last_test_at?: string | null
+          p256dh: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auth_key?: string
+          endpoint?: string
+          last_test_at?: string | null
+          p256dh?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      push_vapid_keys: {
+        Row: {
+          id: string
+          private_key: string
+          public_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          private_key: string
+          public_key: string
+        }
+        Update: {
+          id?: string
+          private_key?: string
+          public_key?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string

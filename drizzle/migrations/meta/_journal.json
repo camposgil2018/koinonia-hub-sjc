@@ -43,6 +43,13 @@
       "when": 1797385990418,
       "tag": "0005_add_web_push",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797386970939,
+      "tag": "0006_reconcile_web_push_tables",
+      "breakpoints": true
     }
   ]
 }

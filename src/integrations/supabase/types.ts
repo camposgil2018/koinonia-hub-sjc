@@ -14,18 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      push_vapid_keys: {
-        Row: { id: string; public_key: string; private_key: string }
-        Insert: { id: string; public_key: string; private_key: string }
-        Update: { id?: string; public_key?: string; private_key?: string }
-        Relationships: []
-      }
-      push_subscriptions: {
-        Row: { endpoint: string; user_id: string; p256dh: string; auth_key: string; updated_at: string; last_test_at: string | null }
-        Insert: { endpoint: string; user_id: string; p256dh: string; auth_key: string; updated_at?: string; last_test_at?: string | null }
-        Update: { endpoint?: string; user_id?: string; p256dh?: string; auth_key?: string; updated_at?: string; last_test_at?: string | null }
-        Relationships: []
-      }
       app_state: {
         Row: {
           id: string

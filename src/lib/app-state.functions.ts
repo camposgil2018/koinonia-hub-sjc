@@ -92,6 +92,10 @@ export const saveSharedState = createServerFn({ method: "POST" })
     const submitted = prepareSharedState(data.state);
 
     if (isAdmin || isModerator) {
+      // Capture the last persisted state. A failure in push preparation must not
+      // block the original authorized data write.
+      const { data: previous } = await context.supabase.from("app_state")
+        .select("state_json").eq("id", "singleton").maybeSingle();
       const { data: updated, error } = await context.supabase
         .from("app_state")
         .update({ state_json: submitted as never, updated_at: new Date().toISOString() })
@@ -101,6 +105,12 @@ export const saveSharedState = createServerFn({ method: "POST" })
       if (error || !updated) {
         console.error("Leadership shared state write failed", error?.code);
         throw new Error("Não foi possível salvar os dados compartilhados");
+      }
+      if (previous) {
+        try {
+          const { dispatchChurchPush } = await import("./web-push.server");
+          await dispatchChurchPush(previous.state_json as SharedState, submitted, context.userId);
+        } catch { /* push failure must not fail an already-saved mutation */ }
       }
       return { ok: true };
     }
@@ -134,5 +144,9 @@ export const saveSharedState = createServerFn({ method: "POST" })
       console.error("Member shared state write failed", error?.code);
       throw new Error("Não foi possível salvar os dados compartilhados");
     }
+    try {
+      const { dispatchChurchPush } = await import("./web-push.server");
+      await dispatchChurchPush(current.state_json as SharedState, merged, context.userId);
+    } catch { /* push failure must not fail an already-saved mutation */ }
     return { ok: true };
   });

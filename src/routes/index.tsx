@@ -68,6 +68,27 @@ function Index() {
     };
   }, []);
 
+  // Notification clicks can focus an open app or start a new authenticated navigation.
+  useEffect(() => {
+    const allowedTabs = new Set<Tab>(["dashboard", "schedules", "notices", "media", "agenda", "settings"]);
+    const open = (value: unknown) => {
+      if (typeof value === "string" && allowedTabs.has(value as Tab)) setTab(value as Tab);
+    };
+    const params = new URL(window.location.href);
+    if (params.searchParams.has("push")) {
+      open(params.searchParams.get("push"));
+      params.searchParams.delete("push");
+      window.history.replaceState(window.history.state, "", params.href);
+    }
+    const eventHandler = (event: MessageEvent) => {
+      if (event.data?.type === "koinonia-push-click") open(event.data.tab);
+    };
+    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", eventHandler);
+    return () => {
+      if ("serviceWorker" in navigator) navigator.serviceWorker.removeEventListener("message", eventHandler);
+    };
+  }, []);
+
   // Mantém os módulos extras exclusivos dos perfis elevados.
   useEffect(() => {
     if (

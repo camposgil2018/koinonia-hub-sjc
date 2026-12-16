@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import logoIgreja from "@/assets/logo-igreja.png";
 import {
   Home,
@@ -349,41 +349,7 @@ function NotificationsBell({ setTab }: { setTab: (t: Tab) => void }) {
   const all = useStore((s) => s.notifications);
   const mine = all.filter((n) => n.userId === currentUserId);
   const unread = mine.filter((n) => !n.read);
-  const lastShownRef = useRef<string | null>(null);
   const [open, setOpen] = useState(false);
-
-  // Pedir permissão do navegador uma vez
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!("Notification" in window)) return;
-    if (Notification.permission === "default") {
-      Notification.requestPermission().catch(() => {});
-    }
-  }, []);
-
-  // Disparar notificação nativa quando chega nova
-  useEffect(() => {
-    if (!mine.length) return;
-    const latest = mine[0];
-    if (lastShownRef.current === null) {
-      lastShownRef.current = latest.id;
-      return;
-    }
-    if (latest.id !== lastShownRef.current && !latest.read) {
-      lastShownRef.current = latest.id;
-      if (
-        typeof window !== "undefined" &&
-        "Notification" in window &&
-        Notification.permission === "granted"
-      ) {
-        try {
-          new Notification(latest.title, { body: latest.body, icon: logoIgreja });
-        } catch {
-          /* ignore */
-        }
-      }
-    }
-  }, [mine]);
 
   const handleClick = (n: (typeof mine)[number]) => {
     notifApi.markRead(n.id);

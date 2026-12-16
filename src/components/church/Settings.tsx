@@ -1,23 +1,13 @@
-import { Bell, LogOut, Mail, ShieldCheck, UserRound } from "lucide-react";
+import { LogOut, Mail, ShieldCheck, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { auth, useStore } from "@/lib/church-store";
 import { toast } from "sonner";
+import { PushSettings } from "./PushSettings";
 
 export function Settings() {
   const users = useStore((state) => state.users);
   const currentUserId = useStore((state) => state.currentUserId);
   const user = users.find((item) => item.id === currentUserId)!;
-
-  const enableNotifications = async () => {
-    if (!("Notification" in window)) {
-      toast.error("Este navegador não oferece suporte a notificações.");
-      return;
-    }
-
-    const permission = await Notification.requestPermission();
-    if (permission === "granted") toast.success("Notificações ativadas.");
-    else toast.error("Permissão de notificações não concedida.");
-  };
 
   return (
     <section className="mx-auto max-w-2xl space-y-6">
@@ -46,10 +36,9 @@ export function Settings() {
         </div>
       </div>
 
+      <PushSettings userId={user.id} />
+
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button variant="outline" onClick={() => void enableNotifications()}>
-          <Bell className="mr-2 h-4 w-4" /> Ativar notificações
-        </Button>
         <Button variant="outline" onClick={() => { void auth.logout(); toast.success("Sessão encerrada"); }}>
           <LogOut className="mr-2 h-4 w-4" /> Sair da conta
         </Button>

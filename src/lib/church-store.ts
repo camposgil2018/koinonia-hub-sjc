@@ -726,6 +726,7 @@ export const auth = {
     return { ok: true, needsConfirmation: !res.session };
   },
   logout: async () => {
+    try { await (await import("./web-push-browser")).cleanupPushOnLogout(); } catch { /* logout must always work */ }
     await supabase.auth.signOut();
     store.set((s) => ({ ...s, currentUserId: null }), { silent: true, persist: false });
   },
